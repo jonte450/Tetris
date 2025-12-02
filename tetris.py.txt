@@ -1,0 +1,95 @@
+import pygame
+from TetrisBlock import TetrisBlock;    
+
+def checkRows(blockFallen):
+    cols = len(blockFallen[0])
+    
+    
+    cleared = 0;
+    new_board = []
+    
+    for row in blockFallen:
+        if all(cell != 0 for cell in row):
+            cleared = cleared + 1
+        else:
+            new_board.append(row)
+    
+    for _ in range(cleared):
+        new_board.insert(0,[0]*20)
+    
+    return new_board
+    
+    
+
+def drawFloor(screen,blockFallen):
+    # Draw the fallen blocks
+    for y, row in enumerate(blockFallen):
+        for x, color in enumerate(row):
+            if color != 0:
+                pygame.draw.rect(screen, color, (x * 25, y * 25, 25, 25))
+                pygame.draw.rect(screen, (25, 25, 25), (x * 25, y * 25, 25, 25), 1)
+        
+
+def create_window():
+    background_colour = (0,0,0)
+    (width, height) = (500, 500);
+    rows = 20;
+    cols = 20;
+    blockFallen =[[0 for _ in range(cols)] for _ in range(rows)]; 
+    curBlock = TetrisBlock(width);
+    screen = pygame.display.set_mode((width, height))
+    screen.fill((0,0,0));
+    pygame.display.set_caption('Tutorial 1')
+    screen.fill(background_colour)
+    clock = pygame.time.Clock();
+    running = True;
+    
+    while running:
+        screen.fill(background_colour);
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.KEYDOWN:
+                xOld = curBlock.xBlockPos;
+                yOld = curBlock.yBlockPos;
+                if event.key == pygame.K_RIGHT:
+                    curBlock.xBlockPos += 25;
+                elif event.key == pygame.K_LEFT:
+                    curBlock.xBlockPos -= 25;
+                elif event.key == pygame.K_UP:
+                    curBlock.rotate();
+                    
+                if checkCollision(blockFallen,curBlock, height,width):
+                    curBlock.xBlockPos = xOld;
+                    curBlock.yBlockPos = yOld;
+        yOld = curBlock.yBlockPos;
+        curBlock.yBlockPos = curBlock.yBlockPos + 25;
+        if checkCollision(blockFallen,curBlock, height,width):
+            curBlock.yBlockPos = yOld;
+            curBlock.BlockLocked(blockFallen,height,width);
+            blockFallen = checkRows(blockFallen)
+            curBlock= TetrisBlock(width);
+        drawFloor(screen,blockFallen); 
+        curBlock.draw(screen);
+        pygame.display.flip();
+        clock.tick(5);
+
+
+def checkCollision(blockFallen,cur,height,width):
+    for rowI, row in enumerate(cur.block):
+        for colI, check in enumerate(row):
+            if check == 1:
+                X = cur.xBlockPos + (cur.blockSize*colI);
+                Y = cur.yBlockPos + (cur.blockSize*rowI);
+                checkX = X // cur.blockSize;
+                checkY = Y // cur.blockSize;
+                if checkX < 0 or checkX >= 20 :
+                    return True;
+                
+                if checkY >= 20:
+                    return True;
+                
+                if blockFallen[checkY][checkX] != 0:
+                    return True   
+    return False;
+create_window()
